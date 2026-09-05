@@ -7,6 +7,7 @@ import { pmpSdk } from '../../core/pmp-sdk';
 import { useQueryClient } from '@tanstack/react-query';
 import { ReportEditorModal } from '../report-editor-modal';
 import { useToast } from '../../hooks/useToast';
+import { AdminProvider } from '../admin-lock';
 
 export type Props = {
     department: Department;
@@ -34,6 +35,7 @@ export const MinimalReadingCard: FC<Props> = ({
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
     const [isSubmittingReport, setIsSubmittingReport] = useState(false);
     const [selectedReadingForReport, setSelectedReadingForReport] = useState<Reading | null>(null);
+    const [removingUserId, setRemovingUserId] = useState<number | null>(null);
 
     const date = new Date(dateAsString);
     const isPast = timeframe === 'past';
@@ -98,6 +100,42 @@ export const MinimalReadingCard: FC<Props> = ({
                 setIsLoading(false);
             });
     }
+
+    const handleAdminRemoveUser = (reading: Reading) => {
+        if (!reading.user) {
+            return;
+        }
+
+        const confirmMessage = reading.report
+            ? `Uklanjanjem ${reading.user.name} s čitanja obrisat ćete i njihovo izvješće te im oduzeti 3 sata. Jeste li sigurni?`
+            : `Jeste li sigurni da želite ukloniti ${reading.user.name} s čitanja?`;
+
+        if (!confirm(confirmMessage)) {
+            return;
+        }
+
+        setRemovingUserId(reading.user.id);
+
+        pmpSdk.deleteReading(reading.id)
+            .then(() => {
+                setRemovingUserId(null);
+                toast.success(`Uspješno ste uklonili ${reading.user!.name} s čitanja`);
+
+                if (onChange) {
+                    onChange();
+                }
+
+                queryClient.invalidateQueries({ queryKey: ['get-future-readings'] });
+                queryClient.invalidateQueries({ queryKey: [`get-readings-for-department`, department.id] });
+                queryClient.invalidateQueries({ queryKey: ['get-all-readings'] });
+                queryClient.invalidateQueries({ queryKey: ['get-readings-for-timeframe'] });
+            })
+            .catch((error) => {
+                const errorMessage = error?.message || 'Greška pri uklanjanju korisnika';
+                toast.error(errorMessage);
+                setRemovingUserId(null);
+            });
+    };
 
     const openReportModal = (reading: Reading) => {
         setSelectedReadingForReport(reading);
@@ -290,23 +328,49 @@ export const MinimalReadingCard: FC<Props> = ({
                                                 {index + 1}. ({user.seniority === 'junior' ? 'J' : 'S'}) {user.name}
                                             </p>
                                         </div>
-                                        {canInteractWithReport && (
-                                            <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    openReportModal(reading);
-                                                }}
-                                                className={clsx(
-                                                    styles.reportButton,
-                                                    !hasReport && !isCurrentUser && styles.reportButtonDisabled
-                                                )}
-                                                type="button"
-                                                disabled={!hasReport && !isCurrentUser}
-                                            >
-                                                {getReportButtonText(reading)}
-                                                {getReportButtonIcon(reading)}
-                                            </button>
-                                        )}
+                                        <div className={styles.userActions}>
+                                            {canInteractWithReport && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        openReportModal(reading);
+                                                    }}
+                                                    className={clsx(
+                                                        styles.reportButton,
+                                                        !hasReport && !isCurrentUser && styles.reportButtonDisabled
+                                                    )}
+                                                    type="button"
+                                                    disabled={!hasReport && !isCurrentUser}
+                                                >
+                                                    {getReportButtonText(reading)}
+                                                    {getReportButtonIcon(reading)}
+                                                </button>
+                                            )}
+                                            {isPast && (
+                                                <AdminProvider>
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleAdminRemoveUser(reading);
+                                                        }}
+                                                        className={styles.removeUserButton}
+                                                        type="button"
+                                                        disabled={removingUserId === user.id}
+                                                        title={`Ukloni ${user.name}`}
+                                                    >
+                                                        {removingUserId === user.id ? (
+                                                            <svg className={styles.spinner} width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                                            </svg>
+                                                        ) : (
+                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                                <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                                            </svg>
+                                                        )}
+                                                    </button>
+                                                </AdminProvider>
+                                            )}
+                                        </div>
                                     </div>
                                 )
                             })}

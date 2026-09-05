@@ -342,6 +342,43 @@
     flex: 1;
 }
 
+.userActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.removeUserButton {
+    background: transparent;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 4px;
+    cursor: pointer;
+    color: #6b7280;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.removeUserButton:hover:not(:disabled) {
+    background-color: #f3f4f6;
+    color: #ef4444;
+    border-color: #9ca3af;
+}
+
+.removeUserButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.removeUserButton .spinner {
+    color: #ef4444;
+    animation: spin 1s linear infinite;
+}
+
 .reportButton {
     padding: 4px 8px;
     border: 1px solid #6c757d;
