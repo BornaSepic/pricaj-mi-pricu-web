@@ -54,8 +54,9 @@ export const ReadingCard: FC<Props> = ({
 
     // Check if date is Monday, Friday, or Sunday
     const isBlockedDay = () => {
-        const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, 5 = Friday
-        return dayOfWeek === 0 || dayOfWeek === 5; // Sunday, Monday, Friday
+        // const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, 5 = Friday
+        // return dayOfWeek === 0 || dayOfWeek === 5; // Sunday, Monday, Friday
+        return false
     };
 
     const isDayBlocked = isBlockedDay();
